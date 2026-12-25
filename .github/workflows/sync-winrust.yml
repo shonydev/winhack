@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   import-and-build:
-    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore: import WinRust base')
+    if: ${{ github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore: import WinRust base') }}
     runs-on: windows-latest
     steps:
       - name: Check out Winhack
