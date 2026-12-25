@@ -14,6 +14,7 @@ pub struct WindhackApp {
     show_hidden: bool,
     selected: Option<PathBuf>,
     error: Option<String>,
+    shell: crate::shell::ShellState,
 }
 
 impl WindhackApp {
@@ -26,6 +27,7 @@ impl WindhackApp {
             show_hidden: false,
             selected: None,
             error: None,
+            shell: crate::shell::ShellState::default(),
         };
         app.refresh();
         app
@@ -183,7 +185,7 @@ impl eframe::App for WindhackApp {
 
         egui::TopBottomPanel::bottom("status").show(context, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Windhack");
+                ui.label(format!("Winhack · {:?}", self.shell.active));
                 ui.separator();
                 ui.label(self.history.current().display().to_string());
             });
