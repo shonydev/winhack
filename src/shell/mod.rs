@@ -19,6 +19,7 @@ pub enum ActiveSurface {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShellState {
     pub active: ActiveSurface,
+    pub desktop: desktop::DesktopState,
     pub dock: dock::DockState,
     pub island: island::IslandState,
     pub launcher: launcher::LauncherState,
@@ -29,6 +30,7 @@ impl Default for ShellState {
     fn default() -> Self {
         Self {
             active: ActiveSurface::Desktop,
+            desktop: desktop::DesktopState::default(),
             dock: dock::DockState::default(),
             island: island::IslandState::default(),
             launcher: launcher::LauncherState::default(),
