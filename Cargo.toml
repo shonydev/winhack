@@ -1,0 +1,17 @@
+[package]
+name = "windhack"
+version = "0.1.0"
+edition = "2021"
+description = "A modular Rust file manager for Windows"
+license = "MIT"
+repository = "https://github.com/shonydev/windhack"
+
+[dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+open = "5.3.2"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+strip = true
