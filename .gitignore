@@ -1,4 +1,9 @@
-/target
+target/
+/share
+/ripgrep
+/payload/*.exe
 *.log
-.DS_Store
-Thumbs.db
+**/.claude/*
+!/.claude/settings.json
+CLAUDE.md
+.agent-notes/
