@@ -1,4 +1,5 @@
 name: Import WinRust source and build Winhack
+# Runs only on the dedicated import branch.
 
 on:
   push:
@@ -34,7 +35,7 @@ jobs:
           $keep = Join-Path $env:RUNNER_TEMP 'sync-winrust.yml'
           Copy-Item (Join-Path $dest '.github/workflows/sync-winrust.yml') $keep -Force
           Get-ChildItem $dest -Force | Where-Object Name -ne '.git' | Remove-Item -Recurse -Force
-          Get-ChildItem $source -Force | Where-Object { $_.Name -ne '.git' -and $_.Name -ne 'WinRust-main.zip' } | ForEach-Object {
+          Get-ChildItem $source -Force | Where-Object { $_.Name -ne '.git' -and $_.Name -ne '.github' -and $_.Name -ne 'WinRust-main.zip' } | ForEach-Object {
             Copy-Item $_.FullName $dest -Recurse -Force
           }
           New-Item -ItemType Directory -Force (Join-Path $dest '.github/workflows') | Out-Null
@@ -50,16 +51,7 @@ jobs:
           Development and customization happen here; the source fork is not modified.
           "@ | Set-Content (Join-Path $dest 'README.md') -Encoding utf8
 
-          $buildFile = Join-Path $dest '.github/workflows/build.yml'
-          $build = Get-Content $buildFile -Raw
-          $build = $build.Replace('branches: [main]', 'branches: [main, import/winrust-functional-base]')
-          $build = $build.Replace('artifact: WinRust-arm64', 'artifact: Winhack-arm64')
-          $build = $build.Replace('artifact: WinRust }', 'artifact: Winhack }')
-          $build = $build.Replace('path: target/release/plugin-launcher.exe', 'path: target/release/Winhack.exe')
-          $nl = [Environment]::NewLine
-          $step = '      - name: Copy installer as Winhack.exe' + $nl + '        shell: pwsh' + $nl + '        run: Copy-Item target/release/plugin-launcher.exe target/release/Winhack.exe -Force' + $nl + '      - uses: actions/upload-artifact@v4'
-          $build = $build.Replace('      - uses: actions/upload-artifact@v4', $step)
-          Set-Content $buildFile $build -Encoding utf8
+
 
       - name: Commit imported source to Winhack
         shell: pwsh
