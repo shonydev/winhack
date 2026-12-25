@@ -1,87 +1,65 @@
-name: Import functional WinRust base into Winhack
+name: Import WinRust source and build Winhack
 
 on:
   push:
-    branches: [import/winrust-functional-base]
-  workflow_dispatch:
+    branches:
+      - import/winrust-functional-base
 
 permissions:
   contents: write
 
 jobs:
-  import-and-build:
-    if: ${{ github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore: import WinRust base') }}
+  import:
     runs-on: windows-latest
     steps:
-      - name: Check out Winhack
+      - name: Checkout Winhack
         uses: actions/checkout@v4
         with:
           ref: import/winrust-functional-base
           path: winhack
           fetch-depth: 0
 
-      - name: Check out the user's working WinRust fork
+      - name: Checkout the working WinRust fork
         uses: actions/checkout@v4
         with:
           repository: shonydev/WinRust
           ref: main
           path: winrust-source
-          fetch-depth: 1
 
-      - name: Import the complete working source tree
+      - name: Copy the complete source tree
         shell: pwsh
         run: |
           $dest = Join-Path $env:GITHUB_WORKSPACE 'winhack'
           $source = Join-Path $env:GITHUB_WORKSPACE 'winrust-source'
-          $preserve = Join-Path $env:RUNNER_TEMP 'sync-winrust.yml'
-          $workflow = Join-Path $dest '.github/workflows/sync-winrust.yml'
-          Copy-Item -LiteralPath $workflow -Destination $preserve -Force
-
-          Get-ChildItem -LiteralPath $dest -Force |
-            Where-Object { $_.Name -ne '.git' } |
-            Remove-Item -Recurse -Force
-
-          Get-ChildItem -LiteralPath $source -Force |
-            Where-Object { $_.Name -ne '.git' -and $_.Name -ne 'WinRust-main.zip' } |
-            ForEach-Object {
-              Copy-Item -LiteralPath $_.FullName -Destination $dest -Recurse -Force
-            }
-
-          $workflowDir = Join-Path $dest '.github/workflows'
-          New-Item -ItemType Directory -Force -Path $workflowDir | Out-Null
-          Copy-Item -LiteralPath $preserve -Destination (Join-Path $workflowDir 'sync-winrust.yml') -Force
-
-          @'
+          $keep = Join-Path $env:RUNNER_TEMP 'sync-winrust.yml'
+          Copy-Item (Join-Path $dest '.github/workflows/sync-winrust.yml') $keep -Force
+          Get-ChildItem $dest -Force | Where-Object Name -ne '.git' | Remove-Item -Recurse -Force
+          Get-ChildItem $source -Force | Where-Object { $_.Name -ne '.git' -and $_.Name -ne 'WinRust-main.zip' } | ForEach-Object {
+            Copy-Item $_.FullName $dest -Recurse -Force
+          }
+          New-Item -ItemType Directory -Force (Join-Path $dest '.github/workflows') | Out-Null
+          Copy-Item $keep (Join-Path $dest '.github/workflows/sync-winrust.yml') -Force
+          @"
           # Winhack
 
-          Winhack is a functional desktop-shell distribution based on the working
+          Winhack is the functional desktop-shell distribution based on the working
           WinRust fork maintained at https://github.com/shonydev/WinRust.
 
-          This repository preserves the complete Rust workspace and its build,
-          installer, shell watchdog, taskbar/dock, Dynamic Island, file manager,
-          desktop, settings and supporting applications. Changes are made here,
-          without modifying the source fork.
+          This repository keeps the complete Rust workspace, installer, taskbar/dock,
+          Dynamic Island, file manager, desktop, shell supervisor, settings and apps.
+          Development and customization happen here; the source fork is not modified.
+          "@ | Set-Content (Join-Path $dest 'README.md') -Encoding utf8
 
-          The first integration milestone intentionally starts from the proven
-          implementation rather than replacing it with a reduced reimplementation.
-          '@ | Set-Content -LiteralPath (Join-Path $dest 'README.md') -Encoding utf8
-
-          $buildPath = Join-Path $dest '.github/workflows/build.yml'
-          $build = Get-Content -LiteralPath $buildPath -Raw
+          $buildFile = Join-Path $dest '.github/workflows/build.yml'
+          $build = Get-Content $buildFile -Raw
           $build = $build.Replace('branches: [main]', 'branches: [main, import/winrust-functional-base]')
           $build = $build.Replace('artifact: WinRust-arm64', 'artifact: Winhack-arm64')
           $build = $build.Replace('artifact: WinRust }', 'artifact: Winhack }')
-          $needle = '      - uses: actions/upload-artifact@v4'
-          $replacement = @'
-                - name: Name the installer Winhack.exe
-                  shell: pwsh
-                  run: Copy-Item target/release/plugin-launcher.exe target/release/Winhack.exe -Force
-                - uses: actions/upload-artifact@v4
-          '@
-          $replacement = $replacement -replace '(?m)^ {16}- name:', '      - name:' -replace '(?m)^ {18}shell:', '        shell:' -replace '(?m)^ {18}run:', '        run:' -replace '(?m)^ {16}- uses:', '      - uses:'
-          $build = $build.Replace($needle, $replacement)
           $build = $build.Replace('path: target/release/plugin-launcher.exe', 'path: target/release/Winhack.exe')
-          Set-Content -LiteralPath $buildPath -Value $build -Encoding utf8
+          $nl = [Environment]::NewLine
+          $step = '      - name: Copy installer as Winhack.exe' + $nl + '        shell: pwsh' + $nl + '        run: Copy-Item target/release/plugin-launcher.exe target/release/Winhack.exe -Force' + $nl + '      - uses: actions/upload-artifact@v4'
+          $build = $build.Replace('      - uses: actions/upload-artifact@v4', $step)
+          Set-Content $buildFile $build -Encoding utf8
 
       - name: Commit imported source to Winhack
         shell: pwsh
@@ -93,7 +71,7 @@ jobs:
           git commit -m 'chore: import WinRust base into Winhack'
           git push origin HEAD:refs/heads/import/winrust-functional-base
 
-      - name: Build all original applications and installer
+      - name: Build the full working project
         shell: pwsh
         run: |
           cd winhack
@@ -101,7 +79,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item target/release/plugin-launcher.exe target/release/Winhack.exe -Force
 
-      - name: Upload functional Winhack installer
+      - name: Upload Winhack installer
         uses: actions/upload-artifact@v4
         with:
           name: Winhack-Windows-x64
