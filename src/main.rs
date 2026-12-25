@@ -1,6 +1,7 @@
 mod app;
 mod filesystem;
 mod navigation;
+mod shell;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
@@ -11,7 +12,7 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "Windhack",
+        "Winhack",
         options,
         Box::new(|creation_context| {
             Ok(Box::new(app::WindhackApp::new(creation_context)))
