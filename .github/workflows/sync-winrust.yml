@@ -1,5 +1,6 @@
 name: Import WinRust source and build Winhack
 # Runs only on the dedicated import branch.
+# The source repository's Actions definitions are deliberately not imported; Winhack owns its workflows.
 
 on:
   push:
