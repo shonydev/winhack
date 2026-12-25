@@ -9,9 +9,21 @@ pub struct DockItem {
     pub running: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DockState {
     pub items: Vec<DockItem>,
+}
+
+impl Default for DockState {
+    fn default() -> Self {
+        Self {
+            items: vec![
+                DockItem { id: "explorer".into(), label: "Archivos".into(), target: None, pinned: true, running: false },
+                DockItem { id: "launcher".into(), label: "Aplicaciones".into(), target: None, pinned: true, running: false },
+                DockItem { id: "settings".into(), label: "Ajustes".into(), target: None, pinned: true, running: false },
+            ],
+        }
+    }
 }
 
 impl DockState {
